@@ -130,6 +130,23 @@ export function roomStatus(statuses: RoomStatus[]): RoomStatus {
   return "due";
 }
 
+/**
+ * Local calendar details for a YYYY-MM-DD date in the given timezone.
+ * Used by reports that look at days other than today.
+ */
+export function getZonedDay(date: string, timeZone: string): ZonedNow {
+  const [year = 1970, month = 1, day = 1] = date.split("-").map(Number);
+  // Noon avoids landing on the previous or next day across timezone offsets.
+  const noonUtc = new Date(Date.UTC(year, month - 1, day, 12));
+  const zoned = getZonedNow(noonUtc, timeZone);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return {
+    ...zoned,
+    date,
+    weekday,
+  };
+}
+
 /** UTC range covering the local calendar day, used to load today's scans. */
 export function localDayRangeUtc(now: ZonedNow): { from: string; to: string } {
   const [year = 1970, month = 1, day = 1] = now.date.split("-").map(Number);
