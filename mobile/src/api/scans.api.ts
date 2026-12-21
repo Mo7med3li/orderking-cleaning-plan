@@ -35,6 +35,10 @@ export type PhotoUpload = {
   file?: File;
 };
 
+export type SyncItemResult =
+  | { index: number; scan_id: string | null; status: "created" | "duplicate"; scan: Scan }
+  | { index: number; scan_id: string | null; status: "failed"; statusCode: number; message: string };
+
 /** Scan history request. Response types are filled in during the mobile history step. */
 export function listMyScansApi(token: string) {
   return apiRequest<unknown>("/scans/mine", { token });
@@ -43,6 +47,15 @@ export function listMyScansApi(token: string) {
 /** Saves a scan. Sending the same scan_id again returns the scan already saved. */
 export function createScanApi(token: string, input: CreateScanInput) {
   return apiRequest<Scan>("/scans", { method: "POST", body: input, token });
+}
+
+/** Sends queued offline scans together. Each item gets its own result, so one rejected scan does not reject the others. */
+export function syncScansApi(token: string, scans: CreateScanInput[]) {
+  return apiRequest<{ results: SyncItemResult[] }>("/scans/sync", {
+    method: "POST",
+    body: { scans },
+    token,
+  });
 }
 
 /** Uploads the optional photo for a saved scan in the multipart field named photo. */

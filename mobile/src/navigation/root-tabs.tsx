@@ -4,6 +4,7 @@ import { ScanScreen } from "../screens/scan-screen";
 import { HistoryScreen } from "../screens/history-screen";
 import { ProfileScreen } from "../screens/profile-screen";
 import { authColors, colors } from "../theme/tokens";
+import { useScanSync } from "../context/scan-sync-context";
 
 export type RootTabParamList = {
   Rooms: undefined;
@@ -15,6 +16,9 @@ export type RootTabParamList = {
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 export function RootTabs() {
+  const { pendingCount, failedCount } = useScanSync();
+  const badgeCount = pendingCount + failedCount;
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -33,7 +37,15 @@ export function RootTabs() {
       }}
     >
       <Tab.Screen name="Rooms" component={RoomsScreen} options={{ headerShown: false }} />
-      <Tab.Screen name="Scan" component={ScanScreen} options={{ headerShown: false }} />
+      <Tab.Screen
+        name="Scan"
+        component={ScanScreen}
+        options={{
+          headerShown: false,
+          tabBarBadge: badgeCount > 0 ? badgeCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.warning, color: "#ffffff" },
+        }}
+      />
       <Tab.Screen name="History" component={HistoryScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/context/auth-context";
 import { QueryProvider } from "./src/providers/query-provider";
+import { ScanSyncProvider } from "./src/context/scan-sync-context";
 import { RootTabs } from "./src/navigation/root-tabs";
 import { ForgotPasswordScreen } from "./src/screens/forgot-password-screen";
 import { LoginScreen } from "./src/screens/login-screen";
@@ -61,9 +62,11 @@ function Root() {
   }
 
   return (
-    <NavigationContainer>
-      <RootTabs />
-    </NavigationContainer>
+    <ScanSyncProvider>
+      <NavigationContainer>
+        <RootTabs />
+      </NavigationContainer>
+    </ScanSyncProvider>
   );
 }
 
