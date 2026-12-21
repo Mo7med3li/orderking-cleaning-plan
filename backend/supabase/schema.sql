@@ -150,6 +150,64 @@ create table if not exists public.audit_log (
 
 create index if not exists audit_log_scan_id_idx on public.audit_log (scan_id);
 
+-- Recomputes every audit hash inside Postgres, using the same text as the insert trigger.
+-- Postgres formats jsonb as text in its own way, so checking here avoids differences
+-- that could appear if the API rebuilt that text in JavaScript.
+create or replace function public.verify_audit_chain()
+returns table (valid boolean, checked bigint, broken_at bigint)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  row_data record;
+  expected_previous text := repeat('0', 64);
+  expected_hash text;
+  row_count bigint := 0;
+begin
+  for row_data in
+    select seq, scan_id, action, payload, previous_hash, hash, created_at
+    from public.audit_log
+    order by seq
+  loop
+    row_count := row_count + 1;
+
+    expected_hash := encode(
+      digest(
+        public.audit_hash_input(
+          row_data.previous_hash,
+          row_data.seq,
+          row_data.scan_id,
+          row_data.action,
+          row_data.payload,
+          row_data.created_at
+        ),
+        'sha256'
+      ),
+      'hex'
+    );
+
+    if row_data.previous_hash <> expected_previous or row_data.hash <> expected_hash then
+      return query select false, row_count, row_data.seq;
+      return;
+    end if;
+
+    expected_previous := row_data.hash;
+  end loop;
+
+  return query select true, row_count, null::bigint;
+end;
+$$;
+
+revoke all on function public.verify_audit_chain() from public;
+revoke all on function public.verify_audit_chain() from anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.verify_audit_chain() to service_role;
+  end if;
+end $$;
+
 -- Canonical text that is hashed. Verification recomputes the same text.
 create or replace function public.audit_hash_input(
   p_previous_hash text,
