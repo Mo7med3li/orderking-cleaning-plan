@@ -1,22 +1,27 @@
 import type { FastifyInstance } from "fastify";
-import { authMiddleware } from "../../middlewares/auth.middleware";
+import { authMiddleware, requireAdmin } from "../../middlewares/auth.middleware";
+import proofTrailService from "./services/proof-trail.service";
 import { validate } from "../../middlewares/validation.middleware";
 import { AppError } from "../../utils/response/error.response";
 import scansService from "./services/scans.service";
 import scanPhotosService, { MAX_PHOTO_BYTES, type UploadedPhoto } from "./services/scan-photos.service";
 import {
   createScanSchema,
+  proofTrailQuerySchema,
   scanPhotoParamsSchema,
   syncScansSchema,
   type CreateScanBody,
+  type ProofTrailQuery,
   type SyncScansBody,
 } from "./schema/scans.validation";
 
-/** Scan creation, offline sync, own history, and photo upload. The admin proof trail listing lands in a later step. */
+/** Scan creation, offline sync, own history, photo upload, and the admin proof trail. */
 export async function scansRoutes(app: FastifyInstance) {
-  app.get("/", async () => {
-    throw new AppError(501, "Not Implemented", "GET /scans not wired yet");
-  });
+  app.get<{ Querystring: ProofTrailQuery }>(
+    "/",
+    { preHandler: [requireAdmin, validate({ query: proofTrailQuerySchema.query })] },
+    async (request) => proofTrailService.list(request.query),
+  );
 
   app.post<{ Body: CreateScanBody }>(
     "/",
