@@ -37,5 +37,12 @@ export const syncScansSchema = {
   }),
 };
 
+export const scanPhotoParamsSchema = {
+  params: z.object({
+    id: z.string().uuid(),
+  }),
+};
+
 export type CreateScanBody = z.infer<typeof scanBodySchema>;
+export type ScanPhotoParams = z.infer<typeof scanPhotoParamsSchema.params>;
 export type SyncScansBody = z.infer<typeof syncScansSchema.body>;
