@@ -1,0 +1,28 @@
+{
+  "name": "orderking-cleaning-plan-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OrderKing Cleaning Plan Manager REST API (Fastify + Supabase)",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@supabase/supabase-js": "^2.120.1",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

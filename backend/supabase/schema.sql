@@ -1,0 +1,2 @@
+-- OrderKing Cleaning Plan Manager schema
+-- Placeholder for scaffold. Tables, RLS, and the private photo bucket land in the schema step.
