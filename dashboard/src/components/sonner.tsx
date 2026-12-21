@@ -1,11 +1,14 @@
 import { Toaster as Sonner } from "sonner";
 import { CircleCheck, OctagonX, TriangleAlert } from "lucide-react";
+import { useTheme } from "@/hooks/use-theme";
 
-/** Shows success and error notifications at the bottom right of the dashboard. */
+/** Shows success and error notifications at the bottom right of the dashboard, in the selected theme. */
 export function Toaster() {
+  const { theme } = useTheme();
+
   return (
     <Sonner
-      theme="light"
+      theme={theme}
       position="bottom-right"
       className="toaster"
       richColors

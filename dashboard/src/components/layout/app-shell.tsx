@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { PublicUser } from "@/apis/auth.api";
 import { Alert } from "@/components/alert";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { setAuthToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -150,9 +151,12 @@ export function AppShell({ user, children }: { user: PublicUser; children: React
               </li>
             </ol>
           </nav>
-          <div className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-navy-soft sm:flex">
-            <CalendarDays className="size-4 text-brand" aria-hidden />
-            <span>{today}</span>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-navy-soft sm:flex">
+              <CalendarDays className="size-4 text-brand" aria-hidden />
+              <span>{today}</span>
+            </div>
+            <ThemeToggle />
           </div>
         </header>
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

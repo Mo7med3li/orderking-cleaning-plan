@@ -7,6 +7,7 @@ import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { LoginForm } from "@/components/login/forms/login-form";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { LoginFormValues } from "@/components/login/schema/login-form.schema";
 import { getAuthToken, isAdmin, setAuthToken } from "@/lib/auth";
 
@@ -111,6 +112,9 @@ export function LoginPage() {
 
   return (
     <main className="login-pattern flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="fixed top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Card className="w-full max-w-md border-white/20 p-8 shadow-2xl shadow-black/30">
         <div className="flex flex-col items-center text-center">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-blue-900/20">
