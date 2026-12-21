@@ -1,8 +1,20 @@
+import { DoorOpen } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+
 export function RoomsPage() {
   return (
     <section>
-      <h1 className="text-2xl font-semibold text-slate-900">Rooms</h1>
-      <p className="mt-2 text-sm text-slate-600">Rooms, schedules, and QR codes land in the rooms step.</p>
+      <PageHeader
+        eyebrow="Operations"
+        title="Rooms"
+        description="Manage rooms, cleaning schedules, staff assignments, and QR codes."
+      />
+      <EmptyState
+        icon={<DoorOpen className="size-6" />}
+        title="Room management is coming soon"
+        description="Rooms, schedules, staff assignment, and QR codes land in the rooms step."
+      />
     </section>
   );
 }
