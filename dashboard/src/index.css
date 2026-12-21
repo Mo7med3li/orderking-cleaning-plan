@@ -73,6 +73,61 @@ body {
   }
 }
 
+/* QR print sheet: hidden on screen, and the only visible content while printing QR codes. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body.printing-qr > *:not(.print-sheet) {
+    display: none !important;
+  }
+
+  body.printing-qr .print-sheet {
+    display: block;
+    background: white;
+    color: #0b1f3a;
+  }
+
+  body.printing-qr .print-sheet-title {
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  body.printing-qr .print-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  body.printing-qr .print-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    break-inside: avoid;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  body.printing-qr .print-room-name {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  body.printing-qr .print-room-floor {
+    font-size: 13px;
+    color: #475569;
+  }
+}
+
+@page {
+  margin: 12mm;
+}
+
 /* Subtle geometric pattern behind the login card. */
 .login-pattern {
   background-color: var(--navy);
