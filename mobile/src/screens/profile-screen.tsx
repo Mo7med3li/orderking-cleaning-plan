@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../context/auth-context";
+import { useScanSync } from "../context/scan-sync-context";
 import { authColors, colors } from "../theme/tokens";
 import { AppButton } from "../ui/AppButton";
 
@@ -14,6 +15,7 @@ function initials(name: string): string {
 
 export function ProfileScreen() {
   const { user, logout } = useAuth();
+  const { pendingCount, failedCount, isOnline, isSyncing, syncNow } = useScanSync();
   const [signingOut, setSigningOut] = useState(false);
 
   async function onLogout() {
@@ -44,6 +46,35 @@ export function ProfileScreen() {
             <Text style={styles.badgeText}>{user?.role === "admin" ? "Admin" : "Staff"}</Text>
           </View>
         </View>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>Connection</Text>
+          <Text style={[styles.rowValue, !isOnline && styles.offline]}>{isOnline ? "Online" : "Offline"}</Text>
+        </View>
+        <View style={[styles.row, styles.spacedRow]}>
+          <Text style={styles.rowLabel}>Waiting to sync</Text>
+          <Text style={styles.rowValue}>{pendingCount}</Text>
+        </View>
+        <View style={[styles.row, styles.spacedRow]}>
+          <Text style={styles.rowLabel}>Failed to sync</Text>
+          <Text style={[styles.rowValue, failedCount > 0 && styles.offline]}>{failedCount}</Text>
+        </View>
+        {pendingCount > 0 && isOnline ? (
+          <View style={styles.syncButton}>
+            <AppButton
+              label={isSyncing ? "Syncing…" : "Sync now"}
+              variant="secondary"
+              onPress={() => void syncNow()}
+              loading={isSyncing}
+              disabled={isSyncing}
+            />
+          </View>
+        ) : null}
+        {pendingCount > 0 && !isOnline ? (
+          <Text style={styles.syncHint}>Waiting scans will sync automatically when the connection returns.</Text>
+        ) : null}
       </View>
 
       <AppButton
@@ -114,6 +145,26 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 4,
+  },
+  spacedRow: {
+    marginTop: 12,
+  },
+  rowValue: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+  offline: {
+    color: colors.warning,
+  },
+  syncButton: {
+    marginTop: 14,
+  },
+  syncHint: {
+    marginTop: 12,
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 20,
   },
   badgeText: {
     color: authColors.blue,

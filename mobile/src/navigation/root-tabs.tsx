@@ -46,7 +46,7 @@ export function RootTabs() {
           tabBarBadgeStyle: { backgroundColor: colors.warning, color: "#ffffff" },
         }}
       />
-      <Tab.Screen name="History" component={HistoryScreen} />
+      <Tab.Screen name="History" component={HistoryScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
