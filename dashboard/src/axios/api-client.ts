@@ -8,7 +8,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -19,7 +19,11 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem(TOKEN_KEY);
+      try {
+        setAuthToken(null);
+      } catch (storageError) {
+        console.warn("Could not clear the saved admin session.", storageError);
+      }
       if (window.location.pathname !== "/login") {
         window.location.assign("/login");
       }
@@ -39,13 +43,23 @@ export async function fetchData<T>(
 }
 
 export function getAuthToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch (error) {
+    console.warn("Could not read the saved admin session.", error);
+    return null;
+  }
 }
 
 export function setAuthToken(token: string | null) {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch (error) {
+    console.warn("Could not update the saved admin session.", error);
+    throw new Error("Could not save your session in this browser. Allow site storage and try again.");
   }
 }
