@@ -4,6 +4,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 
 import { routeTree } from "./routeTree.gen";
 import { QueryProvider } from "./providers/query-provider";
+import { Toaster } from "./components/sonner";
 import "./index.css";
 
 const router = createRouter({ routeTree });
@@ -18,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryProvider>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryProvider>
   </StrictMode>,
 );
