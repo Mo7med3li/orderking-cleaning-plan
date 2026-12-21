@@ -1,9 +1,22 @@
 import type { FastifyInstance } from "fastify";
-import { AppError } from "../../utils/response/error.response";
+import { requireAdmin } from "../../middlewares/auth.middleware";
+import { validate } from "../../middlewares/validation.middleware";
+import schedulesService from "./services/schedules.service";
+import {
+  updateScheduleSchema,
+  type IdParams,
+  type UpdateScheduleBody,
+} from "./schema/rooms.validation";
 
-/** Schedule editing is implemented in the rooms-and-schedules step. */
 export async function schedulesRoutes(app: FastifyInstance) {
-  app.patch("/:id", async () => {
-    throw new AppError(501, "Not Implemented", "PATCH /schedules/:id not wired yet");
-  });
+  app.patch<{ Params: IdParams; Body: UpdateScheduleBody }>(
+    "/:id",
+    {
+      preHandler: [
+        requireAdmin,
+        validate({ params: updateScheduleSchema.params, body: updateScheduleSchema.body }),
+      ],
+    },
+    async (request) => schedulesService.update(request.params.id, request.body),
+  );
 }
