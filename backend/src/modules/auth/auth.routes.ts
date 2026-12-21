@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
+import { authMiddleware } from "../../middlewares/auth.middleware";
 import { validate } from "../../middlewares/validation.middleware";
+import { AppError } from "../../utils/response/error.response";
 import authService from "./services/auth.service";
 import {
   forgotPasswordSchema,
@@ -29,5 +31,10 @@ export async function authRoutes(app: FastifyInstance) {
     async (request) => authService.forgotPassword(request.body),
   );
 
-  app.get("/me", async () => authService.me());
+  app.get("/me", { preHandler: authMiddleware }, async (request) => {
+    if (!request.authUser) {
+      throw new AppError(401, "Unauthorized", "Authentication required");
+    }
+    return authService.me(request.authUser);
+  });
 }
