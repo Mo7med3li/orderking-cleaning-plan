@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -26,6 +26,9 @@ import {
   type Scan,
 } from "../api/scans.api";
 import { useAuth } from "../context/auth-context";
+import { useScanSync } from "../context/scan-sync-context";
+import { checkOnline } from "../lib/network";
+import type { QueuedScan } from "../lib/offline-queue";
 import type { RootTabParamList } from "../navigation/root-tabs";
 import { authColors, colors } from "../theme/tokens";
 import { AppButton } from "../ui/AppButton";
@@ -77,7 +80,19 @@ export function ScanScreen() {
   const navigation = useNavigation<NavigationProp<RootTabParamList>>();
   const queryClient = useQueryClient();
   const { token } = useAuth();
+  const {
+    items: queuedItems,
+    pendingCount,
+    isOnline,
+    isSyncing,
+    queueScan,
+    syncNow,
+    retryFailed,
+    removeQueued,
+  } = useScanSync();
   const [permission, requestPermission] = useCameraPermissions();
+  const [pendingConfirmation, setPendingConfirmation] = useState(false);
+  const [syncFailure, setSyncFailure] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>("scan");
   const [manualToken, setManualToken] = useState("");
@@ -123,6 +138,8 @@ export function ScanScreen() {
     submitLocked.current = false;
     setDraft(null);
     setSavedScan(null);
+    setPendingConfirmation(false);
+    setSyncFailure(null);
     setPhoto(null);
     setPhotoStatus("none");
     setPhotoError(null);
@@ -188,18 +205,58 @@ export function ScanScreen() {
     }
   }
 
-  async function uploadPhoto(scanId: string, selected: PhotoUpload) {
-    if (!token) return;
+  /** Returns true when uploaded. queueLater is true when the failure may succeed on a later attempt. */
+  async function uploadPhoto(
+    scanId: string,
+    selected: PhotoUpload,
+  ): Promise<{ uploaded: boolean; queueLater: boolean }> {
+    if (!token) return { uploaded: false, queueLater: false };
     try {
       await uploadScanPhotoApi(token, scanId, selected);
       setPhotoStatus("uploaded");
       setPhotoError(null);
+      return { uploaded: true, queueLater: false };
     } catch (error) {
       const status = statusOf(error);
       console.warn(`Could not upload scan photo (status ${status})`, error);
-      if (status === 401) return;
+      if (status === 401) return { uploaded: false, queueLater: false };
       setPhotoStatus("failed");
       setPhotoError(messageOf(error, "The photo could not be uploaded."));
+      const permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
+      return { uploaded: false, queueLater: !permanent };
+    }
+  }
+
+  async function saveOffline(scanSynced: boolean) {
+    if (!draft) return;
+    try {
+      await queueScan({
+        scan_id: draft.scanId,
+        qr_token: draft.qrToken,
+        scanned_at: draft.scannedAt,
+        checklist,
+        note: note.trim() ? note.trim() : null,
+        photo,
+        scanSynced,
+      });
+      if (scanSynced) {
+        setPhotoStatus("pending");
+      } else {
+        setPendingConfirmation(true);
+        setPhotoStatus(photo ? "pending" : "none");
+      }
+      setStep("confirm");
+      if (!scanSynced && (await checkOnline())) {
+        void syncNow();
+      }
+    } catch (error) {
+      console.warn("Could not save the scan on this device", error);
+      setSubmitError("Could not save this scan on this device. Your details are still here. Try again.");
+      if (scanSynced) {
+        setPhotoStatus("failed");
+        setPhotoError("The photo could not be saved for a later upload.");
+        setStep("confirm");
+      }
     }
   }
 
@@ -210,6 +267,11 @@ export function ScanScreen() {
     setSubmitError(null);
 
     try {
+      if (!(await checkOnline())) {
+        await saveOffline(false);
+        return;
+      }
+
       const scan = await createScanApi(token, {
         scan_id: draft.scanId,
         qr_token: draft.qrToken,
@@ -222,7 +284,11 @@ export function ScanScreen() {
       setSavedScan(scan);
 
       if (photo) {
-        await uploadPhoto(scan.id, photo);
+        const result = await uploadPhoto(scan.id, photo);
+        if (!result.uploaded && result.queueLater) {
+          await saveOffline(true);
+          return;
+        }
       } else {
         setPhotoStatus(scan.photo_path ? "uploaded" : "none");
       }
@@ -236,6 +302,8 @@ export function ScanScreen() {
         setSubmitError(
           status === 404 ? "This QR code is not valid." : messageOf(error, "This room is not assigned to you"),
         );
+      } else if (status === 0 || status >= 500) {
+        await saveOffline(false);
       } else {
         setSubmitError(messageOf(error, "Could not save the scan. Try again."));
       }
@@ -249,11 +317,41 @@ export function ScanScreen() {
     if (!savedScan || !photo || photoRetrying) return;
     setPhotoRetrying(true);
     try {
-      await uploadPhoto(savedScan.id, photo);
+      const result = await uploadPhoto(savedScan.id, photo);
+      if (!result.uploaded && result.queueLater && draft) {
+        await saveOffline(true);
+      }
     } finally {
       setPhotoRetrying(false);
     }
   }
+
+  useEffect(() => {
+    if (step !== "confirm" || !draft) return;
+    const queued = queuedItems.find((item) => item.scan_id === draft.scanId);
+
+    if (pendingConfirmation) {
+      if (!queued) {
+        setPendingConfirmation(false);
+        setSyncFailure(null);
+        setPhotoStatus((current) => (current === "pending" ? "uploaded" : current));
+      } else if (queued.status === "failed") {
+        setSyncFailure(queued.failureMessage ?? "The server rejected this scan.");
+      } else {
+        setSyncFailure(null);
+      }
+      return;
+    }
+
+    if (photoStatus === "pending") {
+      if (!queued) {
+        setPhotoStatus("uploaded");
+      } else if (queued.status === "failed") {
+        setPhotoStatus("failed");
+        setPhotoError(queued.failureMessage);
+      }
+    }
+  }, [draft, pendingConfirmation, photoStatus, queuedItems, step]);
 
   const header = (title: string, subtitle: string) => (
     <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
@@ -263,10 +361,15 @@ export function ScanScreen() {
     </View>
   );
 
-  if (step === "confirm" && savedScan) {
+  if (step === "confirm" && (savedScan || pendingConfirmation)) {
     return (
       <ScanConfirmScreen
-        scan={savedScan}
+        scan={pendingConfirmation ? null : savedScan}
+        pendingSync={pendingConfirmation}
+        syncFailure={syncFailure}
+        qrToken={draft?.qrToken}
+        scannedAt={draft?.scannedAt}
+        note={note.trim() ? note.trim() : null}
         checklist={checklist}
         photoStatus={photoStatus}
         photoError={photoError}
@@ -466,6 +569,56 @@ export function ScanScreen() {
           )}
         </View>
 
+        {queuedItems.length > 0 ? (
+          <View style={styles.card}>
+            <View style={styles.labelRow}>
+              <Text style={styles.sectionTitle}>Offline scans</Text>
+              <Text style={styles.counter}>
+                {isOnline ? (isSyncing ? "Syncing…" : "Online") : "Offline"}
+              </Text>
+            </View>
+            <Text style={styles.hint}>
+              {pendingCount > 0
+                ? `${pendingCount} ${pendingCount === 1 ? "scan is" : "scans are"} waiting to sync. They sync automatically when the connection is available.`
+                : "No scans are waiting to sync."}
+            </Text>
+            {queuedItems.map((item: QueuedScan) => (
+              <View key={item.scan_id} style={styles.queueItem}>
+                <Text style={styles.queueTitle} numberOfLines={1}>
+                  {item.qr_token}
+                </Text>
+                <Text style={styles.hint}>
+                  {new Date(item.scanned_at).toLocaleString()} ·{" "}
+                  {item.status === "failed"
+                    ? `Not synced: ${item.failureMessage ?? "The server rejected this scan."}`
+                    : item.scanSynced
+                      ? "Scan saved, photo pending sync"
+                      : "Pending sync"}
+                </Text>
+                {item.status === "failed" ? (
+                  <View style={styles.photoButtons}>
+                    <View style={styles.photoButton}>
+                      <AppButton label="Retry" variant="secondary" onPress={() => void retryFailed(item.scan_id)} />
+                    </View>
+                    <View style={styles.photoButton}>
+                      <AppButton label="Remove" variant="secondary" onPress={() => void removeQueued(item.scan_id)} />
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            ))}
+            {pendingCount > 0 ? (
+              <AppButton
+                label="Sync now"
+                variant="secondary"
+                onPress={() => void syncNow()}
+                loading={isSyncing}
+                disabled={isSyncing || !isOnline}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Enter code manually</Text>
           <Text style={styles.hint}>Use this if the camera cannot read the code.</Text>
@@ -660,6 +813,17 @@ const styles = StyleSheet.create({
   },
   photoButton: {
     flex: 1,
+  },
+  queueItem: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 10,
+    gap: 6,
+  },
+  queueTitle: {
+    color: authColors.navy,
+    fontSize: 14,
+    fontWeight: "700",
   },
   actions: {
     marginHorizontal: 20,
