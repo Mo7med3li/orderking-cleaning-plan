@@ -1,3 +1,4 @@
+import { File as LocalFile } from "expo-file-system";
 import { Platform } from "react-native";
 import { apiRequest, apiUpload } from "./client";
 
@@ -70,11 +71,9 @@ export async function uploadScanPhotoApi(token: string, scanId: string, photo: P
     const file = photo.file ?? (await (await fetch(photo.uri)).blob());
     form.append("photo", file, photo.name);
   } else {
-    form.append("photo", {
-      uri: photo.uri,
-      name: photo.name,
-      type: photo.type,
-    } as unknown as Blob);
+    // Expo's fetch reads file parts through bytes(). The older React Native
+    // { uri, name, type } part is rejected before the request is sent.
+    form.append("photo", new LocalFile(photo.uri) as unknown as Blob, photo.name);
   }
 
   return apiUpload<Scan>(`/scans/${scanId}/photo`, form, { token });
