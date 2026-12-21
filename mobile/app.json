@@ -20,6 +20,22 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cleaning Plan uses the camera to scan the QR code on each room.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cleaning Plan uses your photos so you can attach an optional photo to a cleaning scan.",
+          "cameraPermission": "Cleaning Plan uses the camera so you can attach an optional photo to a cleaning scan."
+        }
+      ]
+    ]
   }
 }
