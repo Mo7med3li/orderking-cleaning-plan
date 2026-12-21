@@ -158,7 +158,8 @@ returns table (valid boolean, checked bigint, broken_at bigint)
 language plpgsql
 stable
 security definer
-set search_path = public
+-- Supabase installs pgcrypto, which provides digest(), in the extensions schema.
+set search_path = public, extensions
 as $$
 declare
   row_data record;
@@ -233,7 +234,8 @@ create or replace function public.audit_log_set_hash()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+-- Supabase installs pgcrypto, which provides digest(), in the extensions schema.
+set search_path = public, extensions
 as $$
 declare
   last_hash text;
