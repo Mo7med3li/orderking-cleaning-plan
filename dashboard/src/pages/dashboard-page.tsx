@@ -2,6 +2,7 @@ import { AlertCircle, LayoutDashboard, RefreshCw } from "lucide-react";
 import { OverviewSkeleton } from "@/components/dashboard/skeletons/overview-skeleton";
 import { OverviewTiles } from "@/components/dashboard/tiles/overview-tiles";
 import { RoomStatusSummary } from "@/components/dashboard/tiles/room-status-summary";
+import { LiveScanFeed } from "@/components/dashboard/live-scan-feed";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
@@ -93,6 +94,8 @@ export function DashboardPage() {
           <RoomStatusSummary overview={overview} />
         </>
       ) : null}
+
+      <LiveScanFeed />
 
       {!overview && !overviewQuery.isPending && !overviewQuery.isError ? (
         <EmptyState

@@ -57,6 +57,146 @@
   background-color: var(--background);
 }
 
+/* Dark theme tokens. The sidebar keeps its navy background in both themes. */
+.dark {
+  --background: #0a1526;
+  --foreground: #e6edf7;
+  --card: #0f2038;
+  --card-foreground: #e6edf7;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #16325c;
+  --secondary-foreground: #bfdbfe;
+  --muted: #162a47;
+  --muted-foreground: #9fb3cc;
+  --destructive: #f87171;
+  --border: #243a5c;
+  --input: #34507a;
+  --ring: #60a5fa;
+  --navy-soft: #1d3f70;
+  --navy-muted: #9fb3cc;
+  --brand: #60a5fa;
+  --brand-soft: #17325c;
+  color-scheme: dark;
+}
+
+/* Existing screens use some fixed light colors. In dark mode, give those surfaces and labels readable dark equivalents. */
+.dark :where(.bg-white, .bg-white\/70, .bg-white\/90) {
+  background-color: var(--card);
+}
+
+.dark :where(.text-navy, .text-navy-soft) {
+  color: var(--foreground);
+}
+
+.dark .text-slate-300 {
+  color: #475f80;
+}
+
+.dark .bg-slate-200\/80 {
+  background-color: #1d3354;
+}
+
+.dark :where(.bg-\[\#f5f8fc\], .hover\:bg-\[\#f7faff\]:hover) {
+  background-color: #142844;
+}
+
+.dark .hover\:bg-\[\#dbe7fc\]:hover {
+  background-color: #1d3f70;
+}
+
+.dark .border-\[\#c5d2e3\] {
+  border-color: var(--border);
+}
+
+.dark :where(
+  .bg-red-50,
+  .bg-red-50\/60,
+  .bg-emerald-50,
+  .bg-emerald-50\/40,
+  .bg-amber-50,
+  .bg-blue-50,
+  .bg-violet-50,
+  .bg-sky-50,
+  .bg-teal-50,
+  .bg-indigo-50,
+  .bg-slate-50,
+  .bg-slate-100,
+  .bg-red-100,
+  .bg-emerald-100
+) {
+  background-color: color-mix(in srgb, currentColor 10%, var(--card));
+}
+
+.dark :where(
+  .border-red-200,
+  .border-emerald-100,
+  .border-emerald-200,
+  .border-amber-200,
+  .border-blue-200,
+  .border-violet-200,
+  .border-sky-200,
+  .border-teal-200,
+  .border-indigo-200,
+  .border-slate-200
+) {
+  border-color: color-mix(in srgb, currentColor 35%, var(--border));
+}
+
+.dark :where(.text-red-600, .text-red-700, .text-red-800, .text-red-950) {
+  color: #fca5a5;
+}
+
+.dark :where(.text-emerald-700, .text-emerald-950) {
+  color: #6ee7b7;
+}
+
+.dark :where(.text-amber-700, .text-amber-800, .text-amber-950, .text-amber-800\/70) {
+  color: #fcd34d;
+}
+
+.dark :where(.text-blue-700, .text-blue-950) {
+  color: #93c5fd;
+}
+
+.dark .text-violet-700 {
+  color: #c4b5fd;
+}
+
+.dark .text-sky-800 {
+  color: #7dd3fc;
+}
+
+.dark .text-teal-700 {
+  color: #5eead4;
+}
+
+.dark :where(.text-slate-500, .text-slate-600) {
+  color: #b6c5d8;
+}
+
+/* Filled icon backgrounds stay colored, and their icons stay white. */
+.dark :where(.bg-blue-600, .bg-violet-600, .bg-teal-600, .bg-amber-500, .bg-emerald-600, .bg-indigo-600, .bg-navy) {
+  color: #ffffff;
+}
+
+.dark .bg-blue-600 { background-color: #2563eb; }
+.dark .bg-violet-600 { background-color: #7c3aed; }
+.dark .bg-teal-600 { background-color: #0d9488; }
+.dark .bg-amber-500 { background-color: #d97706; }
+.dark .bg-emerald-600 { background-color: #059669; }
+.dark .bg-indigo-600 { background-color: #4f46e5; }
+.dark .bg-navy { background-color: #0b1f3a; }
+
+/* Primary buttons use white text, so keep their background dark enough for contrast. */
+.dark .bg-brand.text-white {
+  background-color: #1d4ed8;
+}
+
+.dark .bg-brand.text-white:hover {
+  background-color: #1e40af;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OrderKing Cleaning Plan Admin</title>
+    <script>
+      // Apply the saved theme before the first paint so a dark page does not flash light.
+      try {
+        if (localStorage.getItem("orderking_admin_theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      } catch (error) {
+        // Storage is unavailable, so the page starts in the light theme.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
