@@ -1,7 +1,244 @@
-import { PlaceholderScreen } from "./placeholder-screen";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
+import { listMyRoomsApi } from "../api/rooms.api";
+import type { ChecklistItem, Scan } from "../api/scans.api";
+import { useAuth } from "../context/auth-context";
+import { todaysRooms } from "../hooks/use-my-rooms";
+import { authColors, colors } from "../theme/tokens";
+import { AppButton } from "../ui/AppButton";
+import { FormMessage } from "../ui/AuthShell";
 
-export function ScanConfirmScreen() {
+export type PhotoStatus = "none" | "uploaded" | "failed";
+
+type Props = {
+  scan: Scan;
+  checklist: ChecklistItem[];
+  photoStatus: PhotoStatus;
+  photoError: string | null;
+  photoRetrying: boolean;
+  onRetryPhoto: () => void;
+  onScanAnother: () => void;
+  onViewRooms: () => void;
+};
+
+export function ScanConfirmScreen({
+  scan,
+  checklist,
+  photoStatus,
+  photoError,
+  photoRetrying,
+  onRetryPhoto,
+  onScanAnother,
+  onViewRooms,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const { token } = useAuth();
+
+  const roomsQuery = useQuery({
+    queryKey: ["my-rooms", token],
+    queryFn: async () => todaysRooms(await listMyRoomsApi(token as string)),
+    enabled: Boolean(token),
+  });
+  const room = roomsQuery.data?.find((item) => item.id === scan.room_id);
+  const doneCount = checklist.filter((item) => item.done).length;
+  const scannedAt = new Date(scan.scanned_at).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
   return (
-    <PlaceholderScreen title="Confirm scan" subtitle="Scan confirmation lands in the mobile QR scan step." />
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+    >
+      <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
+        <View style={styles.checkCircle}>
+          <Text style={styles.checkMark}>✓</Text>
+        </View>
+        <Text style={styles.title}>Cleaning recorded</Text>
+        <Text style={styles.subtitle}>The scan is saved as proof of this cleaning.</Text>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Text style={styles.label}>Room</Text>
+          <Text style={styles.value}>{room ? room.name : "Scanned room"}</Text>
+        </View>
+        {room ? (
+          <View style={styles.row}>
+            <Text style={styles.label}>Floor</Text>
+            <Text style={styles.value}>Floor {room.floor}</Text>
+          </View>
+        ) : null}
+        <View style={styles.row}>
+          <Text style={styles.label}>Scanned at</Text>
+          <Text style={styles.value}>{scannedAt}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.label}>Checklist</Text>
+          <Text style={styles.value}>
+            {doneCount} of {checklist.length} done
+          </Text>
+        </View>
+        {scan.note ? (
+          <View style={styles.noteBlock}>
+            <Text style={styles.label}>Note</Text>
+            <Text style={styles.note}>{scan.note}</Text>
+          </View>
+        ) : null}
+        <View style={styles.row}>
+          <Text style={styles.label}>Photo</Text>
+          <Text style={styles.value}>
+            {photoStatus === "uploaded"
+              ? "Uploaded"
+              : photoStatus === "failed"
+                ? "Not uploaded"
+                : "No photo"}
+          </Text>
+        </View>
+      </View>
+
+      {checklist.length > 0 ? (
+        <View style={styles.card}>
+          {checklist.map((item) => (
+            <View key={item.item} style={styles.checkRow}>
+              <Text style={[styles.checkIcon, item.done ? styles.checkDone : styles.checkOpen]}>
+                {item.done ? "✓" : "○"}
+              </Text>
+              <Text style={styles.checkLabel}>{item.item}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {photoStatus === "failed" ? (
+        <View style={styles.photoError}>
+          <FormMessage
+            kind="error"
+            message={`The scan was saved, but the photo was not uploaded.${photoError ? ` ${photoError}` : ""}`}
+          />
+          <AppButton
+            label="Retry photo"
+            variant="secondary"
+            onPress={onRetryPhoto}
+            loading={photoRetrying}
+            disabled={photoRetrying}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.actions}>
+        <AppButton label="Scan another room" onPress={onScanAnother} />
+        <AppButton label="View today's rooms" variant="secondary" onPress={onViewRooms} />
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: authColors.page,
+  },
+  content: {
+    flexGrow: 1,
+  },
+  header: {
+    backgroundColor: authColors.navy,
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 48,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  checkCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.success,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  checkMark: {
+    color: "#ffffff",
+    fontSize: 32,
+    fontWeight: "800",
+  },
+  title: {
+    color: "#ffffff",
+    fontSize: 26,
+    fontWeight: "800",
+  },
+  subtitle: {
+    marginTop: 6,
+    color: authColors.headerText,
+    fontSize: 14,
+    textAlign: "center",
+  },
+  card: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  label: {
+    color: colors.muted,
+    fontSize: 14,
+  },
+  value: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: "700",
+    flexShrink: 1,
+    textAlign: "right",
+  },
+  noteBlock: {
+    gap: 4,
+  },
+  note: {
+    color: colors.ink,
+    fontSize: 15,
+  },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  checkIcon: {
+    fontSize: 18,
+    width: 22,
+    fontWeight: "700",
+  },
+  checkDone: {
+    color: colors.success,
+  },
+  checkOpen: {
+    color: colors.muted,
+  },
+  checkLabel: {
+    color: colors.ink,
+    fontSize: 15,
+  },
+  photoError: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    gap: 4,
+  },
+  actions: {
+    marginHorizontal: 20,
+    marginTop: 20,
+    gap: 12,
+  },
+});

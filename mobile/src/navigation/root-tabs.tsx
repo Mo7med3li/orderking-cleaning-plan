@@ -33,7 +33,7 @@ export function RootTabs() {
       }}
     >
       <Tab.Screen name="Rooms" component={RoomsScreen} options={{ headerShown: false }} />
-      <Tab.Screen name="Scan" component={ScanScreen} />
+      <Tab.Screen name="Scan" component={ScanScreen} options={{ headerShown: false }} />
       <Tab.Screen name="History" component={HistoryScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

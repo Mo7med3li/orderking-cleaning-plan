@@ -1,6 +1,64 @@
-import { apiRequest } from "./client";
+import { Platform } from "react-native";
+import { apiRequest, apiUpload } from "./client";
+
+export type ChecklistItem = {
+  item: string;
+  done: boolean;
+};
+
+export type CreateScanInput = {
+  scan_id: string;
+  qr_token: string;
+  scanned_at: string;
+  checklist?: ChecklistItem[] | null;
+  note?: string | null;
+};
+
+export type Scan = {
+  id: string;
+  room_id: string;
+  staff_id: string;
+  schedule_id: string | null;
+  scanned_at: string;
+  received_at: string;
+  checklist: unknown[] | null;
+  photo_path: string | null;
+  photo_url: string | null;
+  note: string | null;
+};
+
+export type PhotoUpload = {
+  uri: string;
+  name: string;
+  type: string;
+  /** Present on web, where the picker returns the browser File. */
+  file?: File;
+};
 
 /** Scan history request. Response types are filled in during the mobile history step. */
 export function listMyScansApi(token: string) {
   return apiRequest<unknown>("/scans/mine", { token });
+}
+
+/** Saves a scan. Sending the same scan_id again returns the scan already saved. */
+export function createScanApi(token: string, input: CreateScanInput) {
+  return apiRequest<Scan>("/scans", { method: "POST", body: input, token });
+}
+
+/** Uploads the optional photo for a saved scan in the multipart field named photo. */
+export async function uploadScanPhotoApi(token: string, scanId: string, photo: PhotoUpload) {
+  const form = new FormData();
+
+  if (Platform.OS === "web") {
+    const file = photo.file ?? (await (await fetch(photo.uri)).blob());
+    form.append("photo", file, photo.name);
+  } else {
+    form.append("photo", {
+      uri: photo.uri,
+      name: photo.name,
+      type: photo.type,
+    } as unknown as Blob);
+  }
+
+  return apiUpload<Scan>(`/scans/${scanId}/photo`, form, { token });
 }
