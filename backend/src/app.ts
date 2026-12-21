@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import multipart from "@fastify/multipart";
 import { config } from "dotenv";
 import { resolve } from "node:path";
 
@@ -17,6 +18,14 @@ export async function bootstrap() {
   await app.register(cors, {
     origin: true,
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+  });
+  // Scan photos: one image per request, at most 5 MB.
+  await app.register(multipart, {
+    throwFileSizeLimit: true,
+    limits: {
+      fileSize: 5 * 1024 * 1024,
+      files: 1,
+    },
   });
   app.setErrorHandler(errorHandler);
 
