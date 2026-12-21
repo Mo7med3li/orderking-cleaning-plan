@@ -1,17 +1,34 @@
 import type { FastifyInstance } from "fastify";
-import { AppError } from "../../utils/response/error.response";
+import { requireAdmin } from "../../middlewares/auth.middleware";
+import { validate } from "../../middlewares/validation.middleware";
+import {
+  overdueQuerySchema,
+  proofExportQuerySchema,
+  type OverdueQuery,
+  type ProofExportQuery,
+} from "./schema/reports.validation";
+import overviewService from "./services/overview.service";
+import overdueService from "./services/overdue.service";
+import proofExportService from "./services/proof-export.service";
 
-/** Overview, overdue, and proof exports land in the proof-and-audit step. */
 export async function reportsRoutes(app: FastifyInstance) {
-  app.get("/overview", async () => {
-    throw new AppError(501, "Not Implemented", "GET /reports/overview not wired yet");
-  });
+  app.get("/overview", { preHandler: requireAdmin }, async () => overviewService.get());
 
-  app.get("/overdue", async () => {
-    throw new AppError(501, "Not Implemented", "GET /reports/overdue not wired yet");
-  });
+  app.get<{ Querystring: OverdueQuery }>(
+    "/overdue",
+    { preHandler: [requireAdmin, validate({ query: overdueQuerySchema.query })] },
+    async (request) => overdueService.list(request.query),
+  );
 
-  app.get("/proof", async () => {
-    throw new AppError(501, "Not Implemented", "GET /reports/proof not wired yet");
-  });
+  app.get<{ Querystring: ProofExportQuery }>(
+    "/proof",
+    { preHandler: [requireAdmin, validate({ query: proofExportQuerySchema.query })] },
+    async (request, reply) => {
+      const file = await proofExportService.export(request.query);
+      return reply
+        .header("Content-Type", file.contentType)
+        .header("Content-Disposition", `attachment; filename="${file.fileName}"`)
+        .send(file.body);
+    },
+  );
 }
