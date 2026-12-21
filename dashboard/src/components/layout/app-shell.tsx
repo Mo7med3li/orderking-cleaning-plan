@@ -1,14 +1,19 @@
 import { useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, getRouteApi, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CalendarDays,
   ClipboardCheck,
   DoorOpen,
   LayoutDashboard,
+  LogOut,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import type { PublicUser } from "@/apis/auth.api";
+import { Alert } from "@/components/alert";
+import { setAuthToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -22,9 +27,36 @@ function currentLabel(pathname: string): string {
   return links.find((link) => pathname === link.to || pathname.startsWith(`${link.to}/`))?.label ?? "Overview";
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+const appRoute = getRouteApi("/_app");
+
+/** Reads the admin loaded by the protected layout route and renders the sidebar around its pages. */
+export function AppLayout() {
+  const { user } = appRoute.useRouteContext();
+  return (
+    <AppShell user={user}>
+      <Outlet />
+    </AppShell>
+  );
+}
+
+export function AppShell({ user, children }: { user: PublicUser; children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const pageLabel = currentLabel(pathname);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  async function onLogout() {
+    try {
+      setAuthToken(null);
+    } catch {
+      setLogoutError("Could not clear your session in this browser. Allow site storage and try again.");
+      return;
+    }
+    queryClient.clear();
+    setLogoutError(null);
+    await navigate({ to: "/login" });
+  }
   const [today] = useState(() => new Date().toLocaleDateString(undefined, {
     weekday: "long",
     day: "numeric",
@@ -81,11 +113,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="m-2 rounded-xl border border-white/10 bg-white/5 p-3 md:m-4">
           <div className="flex items-center justify-center gap-2 md:justify-start">
             <ShieldCheck className="size-4 shrink-0 text-blue-300" aria-hidden />
-            <div className="hidden md:block">
-              <p className="text-sm font-semibold">Admin workspace</p>
-              <p className="text-xs text-navy-muted">Cleaning operations</p>
+            <div className="hidden min-w-0 md:block">
+              <p className="truncate text-sm font-semibold" title={user.name || user.email}>
+                {user.name || user.email}
+              </p>
+              <p className="truncate text-xs text-navy-muted" title={user.email}>
+                {user.email}
+              </p>
             </div>
           </div>
+          <button
+            type="button"
+            aria-label="Log out"
+            title="Log out"
+            onClick={() => {
+              void onLogout();
+            }}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-2 py-2 text-sm font-medium text-navy-muted transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          >
+            <LogOut className="size-4 shrink-0" aria-hidden />
+            <span className="hidden md:inline">Log out</span>
+          </button>
         </div>
       </aside>
 
@@ -107,7 +155,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>{today}</span>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {logoutError ? (
+            <Alert tone="error" title="Could not log out" className="mb-4">
+              {logoutError}
+            </Alert>
+          ) : null}
+          {children}
+        </main>
       </div>
     </div>
   );
