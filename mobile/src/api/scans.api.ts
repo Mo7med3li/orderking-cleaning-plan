@@ -39,9 +39,13 @@ export type SyncItemResult =
   | { index: number; scan_id: string | null; status: "created" | "duplicate"; scan: Scan }
   | { index: number; scan_id: string | null; status: "failed"; statusCode: number; message: string };
 
-/** Scan history request. Response types are filled in during the mobile history step. */
+export type HistoryScan = Scan & {
+  room: { name: string; floor: number } | null;
+};
+
+/** The signed-in user's scans, newest first, with the room name and floor. */
 export function listMyScansApi(token: string) {
-  return apiRequest<unknown>("/scans/mine", { token });
+  return apiRequest<HistoryScan[]>("/scans/mine", { token });
 }
 
 /** Saves a scan. Sending the same scan_id again returns the scan already saved. */
