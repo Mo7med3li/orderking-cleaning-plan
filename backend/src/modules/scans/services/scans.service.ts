@@ -8,6 +8,7 @@ import {
   type ScheduleWindow,
 } from "../../rooms/services/room-status";
 import { scanBodySchema, type CreateScanBody } from "../schema/scans.validation";
+import { withPhotoUrls, type ScanWithPhotoUrl } from "./scan-photos.service";
 
 export type ScanUser = {
   id: string;
@@ -31,12 +32,12 @@ export type ScanWithRoom = ScanRow & {
 };
 
 export type CreateScanResult = {
-  scan: ScanRow;
+  scan: ScanWithPhotoUrl<ScanRow>;
   created: boolean;
 };
 
 export type SyncItemResult =
-  | { index: number; scan_id: string | null; status: "created" | "duplicate"; scan: ScanRow }
+  | { index: number; scan_id: string | null; status: "created" | "duplicate"; scan: ScanWithPhotoUrl<ScanRow> }
   | { index: number; scan_id: string | null; status: "failed"; statusCode: number; message: string };
 
 const SCAN_COLUMNS =
@@ -68,11 +69,12 @@ async function findScan(id: string): Promise<ScanRow | null> {
 }
 
 /** Returns the saved scan for a repeated id, or 409 when another user owns that id. */
-function existingForUser(existing: ScanRow, user: ScanUser): CreateScanResult {
+async function existingForUser(existing: ScanRow, user: ScanUser): Promise<CreateScanResult> {
   if (existing.staff_id !== user.id) {
     throw new AppError(409, "Conflict", "This scan id is already used by another scan");
   }
-  return { scan: existing, created: false };
+  const [scan] = await withPhotoUrls([existing]);
+  return { scan: scan as ScanWithPhotoUrl<ScanRow>, created: false };
 }
 
 async function findRoomByToken(qrToken: string): Promise<{ id: string }> {
@@ -132,7 +134,7 @@ class ScansService {
 
     const existing = await findScan(scanId);
     if (existing) {
-      return existingForUser(existing, user);
+      return await existingForUser(existing, user);
     }
 
     const room = await findRoomByToken(body.qr_token);
@@ -160,7 +162,7 @@ class ScansService {
       // Another request saved the same scan id between the lookup and this insert.
       const raced = await findScan(scanId);
       if (raced) {
-        return existingForUser(raced, user);
+        return await existingForUser(raced, user);
       }
     }
 
@@ -168,7 +170,8 @@ class ScansService {
       throw databaseError("Could not save scan", error);
     }
 
-    return { scan: data as ScanRow, created: true };
+    const [scan] = await withPhotoUrls([data as ScanRow]);
+    return { scan: scan as ScanWithPhotoUrl<ScanRow>, created: true };
   };
 
   sync = async (user: ScanUser, items: unknown[]): Promise<{ results: SyncItemResult[] }> => {
@@ -230,7 +233,7 @@ class ScansService {
     return { results };
   };
 
-  listMine = async (user: ScanUser): Promise<ScanWithRoom[]> => {
+  listMine = async (user: ScanUser): Promise<ScanWithPhotoUrl<ScanWithRoom>[]> => {
     const { data, error } = await getSupabaseService()
       .from("scans")
       .select(`${SCAN_COLUMNS}, room:rooms (name, floor)`)
@@ -241,7 +244,7 @@ class ScansService {
       throw databaseError("Could not load scan history", error);
     }
 
-    return (data ?? []).map((row) => {
+    const scans = (data ?? []).map((row) => {
       const { room, ...scan } = row as ScanRow & {
         room: { name: string; floor: number } | { name: string; floor: number }[] | null;
       };
@@ -250,6 +253,8 @@ class ScansService {
         room: Array.isArray(room) ? (room[0] ?? null) : room,
       };
     });
+
+    return withPhotoUrls(scans);
   };
 }
 
