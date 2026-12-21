@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/context/auth-context";
+import { QueryProvider } from "./src/providers/query-provider";
 import { RootTabs } from "./src/navigation/root-tabs";
 import { ForgotPasswordScreen } from "./src/screens/forgot-password-screen";
 import { LoginScreen } from "./src/screens/login-screen";
@@ -69,10 +70,12 @@ function Root() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <Root />
-        <StatusBar style="auto" />
-      </AuthProvider>
+      <QueryProvider>
+        <AuthProvider>
+          <Root />
+          <StatusBar style="auto" />
+        </AuthProvider>
+      </QueryProvider>
     </SafeAreaProvider>
   );
 }
