@@ -99,8 +99,8 @@ cd ../mobile && npm run typecheck
 
 ## Videos
 
-- Walkthrough (4–5 min): link added before submission
-- Strength showcase (Mobile Application, 2–3 min): link added before submission
+- Walkthrough (4–5 min): https://drive.google.com/file/d/1Hb0pV4iUCZF8-rt9RO0_Eoq0uULuUeUP/view?usp=sharing
+- Strength showcase (dashboard, 2–3 min): https://drive.google.com/file/d/1AkYWJ_cBinAoruQ_hqqq54p5Zk-BBBc-/view?usp=sharing
 
 The walkthrough shows an offline scan queued in airplane mode, automatic sync after reconnecting, the proof trail in the dashboard, a proof export for that room, the code structure, and one technical decision.
 
