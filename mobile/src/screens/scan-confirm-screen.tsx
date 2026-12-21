@@ -9,10 +9,16 @@ import { authColors, colors } from "../theme/tokens";
 import { AppButton } from "../ui/AppButton";
 import { FormMessage } from "../ui/AuthShell";
 
-export type PhotoStatus = "none" | "uploaded" | "failed";
+export type PhotoStatus = "none" | "uploaded" | "failed" | "pending";
 
 type Props = {
-  scan: Scan;
+  scan: Scan | null;
+  /** Used to show the room when the scan is waiting on the device and has no server response yet. */
+  qrToken?: string;
+  scannedAt?: string;
+  note?: string | null;
+  pendingSync?: boolean;
+  syncFailure?: string | null;
   checklist: ChecklistItem[];
   photoStatus: PhotoStatus;
   photoError: string | null;
@@ -24,6 +30,11 @@ type Props = {
 
 export function ScanConfirmScreen({
   scan,
+  qrToken,
+  scannedAt: pendingScannedAt,
+  note: pendingNote,
+  pendingSync = false,
+  syncFailure = null,
   checklist,
   photoStatus,
   photoError,
@@ -40,9 +51,12 @@ export function ScanConfirmScreen({
     queryFn: async () => todaysRooms(await listMyRoomsApi(token as string)),
     enabled: Boolean(token),
   });
-  const room = roomsQuery.data?.find((item) => item.id === scan.room_id);
+  const room = scan
+    ? roomsQuery.data?.find((item) => item.id === scan.room_id)
+    : roomsQuery.data?.find((item) => item.qr_token === qrToken);
+  const note = scan ? scan.note : pendingNote;
   const doneCount = checklist.filter((item) => item.done).length;
-  const scannedAt = new Date(scan.scanned_at).toLocaleString(undefined, {
+  const scannedAt = new Date(scan?.scanned_at ?? pendingScannedAt ?? Date.now()).toLocaleString(undefined, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -55,11 +69,25 @@ export function ScanConfirmScreen({
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
     >
       <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
-        <View style={styles.checkCircle}>
-          <Text style={styles.checkMark}>✓</Text>
+        <View
+          style={[
+            styles.checkCircle,
+            pendingSync && styles.pendingCircle,
+            pendingSync && syncFailure ? styles.failedCircle : null,
+          ]}
+        >
+          <Text style={styles.checkMark}>{pendingSync ? (syncFailure ? "!" : "…") : "✓"}</Text>
         </View>
-        <Text style={styles.title}>Cleaning recorded</Text>
-        <Text style={styles.subtitle}>The scan is saved as proof of this cleaning.</Text>
+        <Text style={styles.title}>
+          {pendingSync ? (syncFailure ? "Sync failed" : "Pending sync") : "Cleaning recorded"}
+        </Text>
+        <Text style={styles.subtitle}>
+          {pendingSync
+            ? syncFailure
+              ? `The server did not accept this scan: ${syncFailure} You can retry or remove it from the Scan screen.`
+              : "The scan is saved on this device and will sync automatically when the connection returns."
+            : "The scan is saved as proof of this cleaning."}
+        </Text>
       </View>
 
       <View style={styles.card}>
@@ -83,10 +111,10 @@ export function ScanConfirmScreen({
             {doneCount} of {checklist.length} done
           </Text>
         </View>
-        {scan.note ? (
+        {note ? (
           <View style={styles.noteBlock}>
             <Text style={styles.label}>Note</Text>
-            <Text style={styles.note}>{scan.note}</Text>
+            <Text style={styles.note}>{note}</Text>
           </View>
         ) : null}
         <View style={styles.row}>
@@ -96,7 +124,9 @@ export function ScanConfirmScreen({
               ? "Uploaded"
               : photoStatus === "failed"
                 ? "Not uploaded"
-                : "No photo"}
+                : photoStatus === "pending"
+                  ? "Pending sync"
+                  : "No photo"}
           </Text>
         </View>
       </View>
@@ -162,6 +192,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
+  },
+  pendingCircle: {
+    backgroundColor: colors.warning,
+  },
+  failedCircle: {
+    backgroundColor: colors.danger,
   },
   checkMark: {
     color: "#ffffff",
